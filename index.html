@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hero Instruments Tracker</title>a
+    <title>Hero Instruments Tracker</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -545,7 +545,7 @@
 
     <script>
         const REF_DATE = new Date().toISOString().slice(0, 10);
-        let sheetWebhookUrl = "";
+        let sheetWebhookUrl = "https://script.google.com/macros/s/AKfycbz5B6NQ2xENB59NnDrHUSbrYpCY_53C4ZvVwK5KHW6VL1tItkR3Z6YPWHfQHpiGW5TF/exec";
         let reminderEmails = [];
         let sortState = { key: "id", asc: true };
 
@@ -1103,7 +1103,7 @@
                     await fetch(sheetWebhookUrl, {
                         method: "POST",
                         mode: "no-cors",
-                        headers: { "Content-Type": "application/json" },
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
                         body: JSON.stringify(payload)
                     });
                 }
@@ -1129,8 +1129,8 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             try {
-                const savedUrl = localStorage.getItem("hero_sheet_webhook_url");
-                if (savedUrl) sheetWebhookUrl = savedUrl;
+                // Force use of the new default Apps Script URL if old URL was cached
+                localStorage.setItem("hero_sheet_webhook_url", sheetWebhookUrl);
                 const savedEmails = localStorage.getItem("hero_reminder_emails");
                 if (savedEmails) {
                     const parsed = JSON.parse(savedEmails);
