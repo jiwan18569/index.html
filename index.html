@@ -1144,6 +1144,11 @@
             renderUtilization();
             renderReminders();
             safeCreateIcons();
+
+            // Automatic sync on page load (no click needed)
+            syncGoogleSheet(true);
+            // Periodic background auto-sync every 5 minutes
+            setInterval(() => syncGoogleSheet(true), 5 * 60 * 1000);
         });
     </script>
 </body>
