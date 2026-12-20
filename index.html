@@ -1071,32 +1071,46 @@
                 `1. CALIBRATION OVERDUE / DUE WITHIN 30 DAYS (${calibAlerts.length}):`
             ];
             if (calibAlerts.length === 0) lines.push("   - None");
-            else calibAlerts.forEach(a => lines.push(`   - ${a.id} (${a.model}) | Due: ${a.calibDue} | ${a.type === "overdue" ? `OVERDUE by ${Math.abs(a.diffDays)} days` : `Due in ${a.diffDays} days`}`));
-            lines.push(``, `2. INSTRUMENTS DEPLOYED > 7 DAYS ON A VEHICLE (${longDeployAlerts.length}):`);
+            else calibAlerts.forEach(a => lines.push(`   - ${a.id} (${a.model}) | Due: ${a.calibDue} (${a.type === "overdue" ? "Overdue " + Math.abs(a.diffDays) + "d" : "In " + a.diffDays + "d"})`));
+
+            lines.push(``);
+            lines.push(`2. DEPLOYED > 7 DAYS ON VEHICLE (${longDeployAlerts.length}):`);
             if (longDeployAlerts.length === 0) lines.push("   - None");
-            else longDeployAlerts.forEach(l => lines.push(`   - ${l.loggerId} | Vehicle: ${l.vehicle} | Engineer: ${l.engineer} | ${l.days} days (since ${l.deployed})`));
+            else longDeployAlerts.forEach(l => lines.push(`   - ${l.loggerId} on ${l.vehicle} | Engineer: ${l.engineer} | ${l.days} days (since ${l.deployed})`));
 
-            const to = encodeURIComponent(reminderEmails.join(","));
-            const subject = encodeURIComponent(`[Hero Lab Alert] ${calibAlerts.length} Calibration & ${longDeployAlerts.length} Deployment (>7d) Reminders`);
+            const subject = encodeURIComponent(`Hero Instruments Tracker Alert (${calibAlerts.length + longDeployAlerts.length} items) - ${REF_DATE}`);
             const body = encodeURIComponent(lines.join("\n"));
-            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`, "_blank", "noopener,noreferrer");
-            showToast(`Gmail compose opened for ${reminderEmails.length} recipient(s).`, "success");
+            const to = encodeURIComponent(reminderEmails.join(","));
+            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`, "_blank");
+            showToast(`Opening Gmail draft for ${reminderEmails.length} recipient${reminderEmails.length > 1 ? "s" : ""}.`, "success");
         }
 
-        function openSheetConfigModal() {
-            document.getElementById("sheetWebhookUrl").value = sheetWebhookUrl;
-            document.getElementById("sheetConfigModal").classList.replace("hidden", "flex");
-        }
-
-        function closeSheetConfigModal() {
-            document.getElementById("sheetConfigModal").classList.replace("flex", "hidden");
-        }
-
-        function saveSheetConfig() {
-            sheetWebhookUrl = document.getElementById("sheetWebhookUrl").value.trim();
-            try { localStorage.setItem("hero_sheet_webhook_url", sheetWebhookUrl); } catch (e) {}
-            closeSheetConfigModal();
-            syncGoogleSheet(false);
+        async function loadFromGoogleSheet(silent = false) {
+            if (!sheetWebhookUrl) return;
+            try {
+                const res = await fetch(`${sheetWebhookUrl}?t=${Date.now()}`, { method: "GET" });
+                const data = await res.json();
+                if (data && data.status === "ok") {
+                    if (Array.isArray(data.masterAssets) && data.masterAssets.length > 0) {
+                        instruments = data.masterAssets;
+                    }
+                    if (Array.isArray(data.vehicleUsageLog) && data.vehicleUsageLog.length > 0) {
+                        usageLogs = data.vehicleUsageLog;
+                    }
+                    if (Array.isArray(data.deletedAssets)) {
+                        deletedAssets = data.deletedAssets;
+                    }
+                    populateVehicleFilter();
+                    renderInventory();
+                    renderUsageLogs();
+                    renderUtilization();
+                    renderReminders();
+                    const el = document.getElementById("lastSyncedText");
+                    if (el) el.textContent = `Live • Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+                }
+            } catch (e) {
+                if (!silent) showToast("Could not refresh live data from Google Sheet.", "error");
+            }
         }
 
         async function syncGoogleSheet(silent = false) {
@@ -1158,10 +1172,9 @@
             renderReminders();
             safeCreateIcons();
 
-            // Automatic sync on page load (no click needed)
-            syncGoogleSheet(true);
-            // Periodic background auto-sync every 5 minutes
-            setInterval(() => syncGoogleSheet(true), 5 * 60 * 1000);
+            // 2-Way Live Sync: Pull latest team data from Google Sheet on load & every 15 seconds
+            loadFromGoogleSheet(true);
+            setInterval(() => loadFromGoogleSheet(true), 15000);
         });
     </script>
 </body>
