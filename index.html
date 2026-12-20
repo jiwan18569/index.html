@@ -58,21 +58,13 @@
                     <div class="min-w-0">
                         <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">Instruments Tracker</h1>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
-                            <button onclick="openSheetConfigModal()" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/70 hover:bg-emerald-100 transition-colors" title="Configure Google Sheet Web App URL">
-                                <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <span id="syncStatusLabel">Google Sheet Auto-Sync: ON</span>
-                            </button>
-                            <span id="lastSyncedText" class="text-[11px] text-slate-400"></span>
+                            <span id="lastSyncedText" class="text-[11px] font-medium text-emerald-700">Auto-syncing...</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Header Actions -->
                 <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="syncGoogleSheet(false)" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-sm">
-                        <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4 text-sky-600"></i>
-                        <span>Sync Google Sheet</span>
-                    </button>
                     <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm">
                         <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
                         <span>Export Excel (.csv)</span>
@@ -547,34 +539,51 @@
         const REF_DATE = new Date().toISOString().slice(0, 10);
         let sheetWebhookUrl = "https://script.google.com/macros/s/AKfycbz5B6NQ2xENB59NnDrHUSbrYpCY_53C4ZvVwK5KHW6VL1tItkR3Z6YPWHfQHpiGW5TF/exec";
         let reminderEmails = [];
+        let deletedAssets = [];
         let sortState = { key: "id", asc: true };
-
-        let instruments = [
-            { id: "VEC-GL2000-01", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8801", calibDue: "2027-01-15", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Ready for deployment" },
-            { id: "VEC-GL2000-02", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8802", calibDue: "2027-01-15", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - Ready for deployment" },
-            { id: "VEC-GL1010-03", brand: "Vector", model: "Vector GL1010 Compact Logger", category: "CAN Data Logger", serial: "VEC-2023-5419", calibDue: "2026-12-10", status: "Under Repair", location: "Under Repair", issue: "CAN Ch-2 intermittent drop" },
-            { id: "IPE-M2-01", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3104", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermocouple calibrated" },
-            { id: "IPE-M2-02", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3105", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for chamber test" },
-            { id: "IPE-LOG-03", brand: "IPEtronik", model: "IPEtronik IPElog2 Multi-Ch", category: "Thermal / DAQ Module", serial: "IPE-2023-1908", calibDue: "2026-10-15", status: "Faulty - Needs Repair", location: "Faulty - Needs Repair", issue: "SD slot & power harness fault" },
-            { id: "VEC-GPS-01", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1101", calibDue: "2027-01-12", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - 10Hz RTK lock verified" },
-            { id: "VEC-GPS-02", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1102", calibDue: "2027-01-12", status: "Operational", location: "Free - Lab", issue: "Healthy - Assigned to lab pool" },
-            { id: "CHG-MON-01", brand: "Other", model: "HV Charging & Power Analyzer Setup", category: "Charging Analyzer", serial: "CHG-2024-4091", calibDue: "2027-02-18", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermal chamber ready" },
-            { id: "IPE-CBL-SET1", brand: "IPEtronik", model: "IPEtronik CAN & Thermal Cable Kit", category: "Harness / Cable Kit", serial: "CBL-2024-7712", calibDue: "2027-06-10", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Paired with VEC-GL2000-01" }
-        ];
-
-        let usageLogs = [
-            { logId: "UL-1042", loggerId: "VEC-GL2000-01", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-12-08", returned: "", returnedBy: "", purpose: "Drive cycle CAN capture", status: "Active" },
-            { logId: "UL-1041", loggerId: "IPE-CBL-SET1", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-12-08", returned: "", returnedBy: "", purpose: "Harness paired w/ GL2000-01", status: "Active" },
-            { logId: "UL-1040", loggerId: "VEC-GL2000-02", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-12-14", returned: "", returnedBy: "", purpose: "BMS cell balancing validation", status: "Active" },
-            { logId: "UL-1039", loggerId: "VEC-GPS-01", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-12-14", returned: "", returnedBy: "", purpose: "0-60 km/h speed correlation", status: "Active" },
-            { logId: "UL-1038", loggerId: "IPE-M2-01", vehicle: "Lab Bench 2", engineer: "P. Nair", deployed: "2026-11-20", returned: "2026-11-28", returnedBy: "P. Nair", purpose: "Motor stator thermal soak", status: "Returned" },
-            { logId: "UL-1037", loggerId: "CHG-MON-01", vehicle: "Lab Bench 1", engineer: "S. Kulkarni", deployed: "2026-11-10", returned: "2026-11-18", returnedBy: "S. Kulkarni", purpose: "Fast-charge efficiency sweep", status: "Returned" }
-        ];
 
         function safeCreateIcons() {
             if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
                 lucide.createIcons();
             }
+        }
+
+        let instruments = [
+            { id: "VEC-GL-01", brand: "Vector", model: "GL2000 CAN Logger", category: "CAN Logger", serial: "SN-20411", calibDue: "2026-12-28", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL-02", brand: "Vector", model: "GL2000 CAN Logger", category: "CAN Logger", serial: "SN-20412", calibDue: "2027-03-15", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL-03", brand: "Vector", model: "GL2000 CAN Logger", category: "CAN Logger", serial: "SN-20413", calibDue: "2026-12-10", status: "Under Repair", location: "Vendor Service", issue: "SD slot replacement - ETA 2026-12-30" },
+            { id: "VEC-VN-01", brand: "Vector", model: "VN1640A Interface", category: "CAN Interface", serial: "SN-31001", calibDue: "2027-05-20", status: "Operational", location: "Lab Bench 1", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-VN-02", brand: "Vector", model: "VN1640A Interface", category: "CAN Interface", serial: "SN-31002", calibDue: "2027-04-02", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for deployment" },
+            { id: "IPE-LOG-01", brand: "IPEtronik", model: "IPElog2 Multi-Logger", category: "Data Logger", serial: "IP-9901", calibDue: "2027-02-11", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - Ready for deployment" },
+            { id: "IPE-LOG-02", brand: "IPEtronik", model: "IPElog2 Multi-Logger", category: "Data Logger", serial: "IP-9902", calibDue: "2026-12-25", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for deployment" },
+            { id: "IPE-LOG-03", brand: "IPEtronik", model: "M-SENS 2 (8-Ch Thermo)", category: "Thermal Logger", serial: "IP-9903", calibDue: "2026-11-30", status: "Faulty - Needs Repair", location: "Lab Bench 2", issue: "Power harness damaged" },
+            { id: "IPE-LOG-04", brand: "IPEtronik", model: "M-SENS 2 (8-Ch Thermo)", category: "Thermal Logger", serial: "IP-9904", calibDue: "2027-06-18", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for deployment" },
+            { id: "PWR-ANA-01", brand: "Other", model: "HV Charging & Power Analyzer", category: "Power Analyzer", serial: "PA-7710", calibDue: "2027-01-14", status: "Operational", location: "Lab Bench 1", issue: "Healthy - Ready for deployment" }
+        ];
+
+        let usageLogs = [
+            { logId: "UL-1041", loggerId: "VEC-GL-01", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-12-08", returned: "", returnedBy: "", purpose: "Drive cycle CAN capture", status: "Active" },
+            { logId: "UL-1042", loggerId: "IPE-LOG-01", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-12-10", returned: "", returnedBy: "", purpose: "Battery thermal soak test", status: "Active" },
+            { logId: "UL-1043", loggerId: "VEC-VN-01", vehicle: "Lab Bench 1", engineer: "P. Singh", deployed: "2026-12-16", returned: "", returnedBy: "", purpose: "HIL firmware validation", status: "Active" },
+            { logId: "UL-1044", loggerId: "PWR-ANA-01", vehicle: "Lab Bench 1", engineer: "S. Patel", deployed: "2026-12-15", returned: "", returnedBy: "", purpose: "Fast-charging efficiency", status: "Active" },
+            { logId: "UL-1045", loggerId: "VEC-GL-02", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-11-10", returned: "2026-11-28", returnedBy: "R. Sharma", purpose: "Range endurance logging", status: "Returned" },
+            { logId: "UL-1046", loggerId: "IPE-LOG-02", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-11-05", returned: "2026-11-20", returnedBy: "A. Verma", purpose: "Cold start thermal profile", status: "Returned" }
+        ];
+
+        function deleteInstrument(idx) {
+            const item = instruments[idx];
+            if (!item) return;
+            deletedAssets.unshift({
+                ...item,
+                deletedAt: new Date().toISOString()
+            });
+            try { localStorage.setItem("hero_deleted_assets", JSON.stringify(deletedAssets)); } catch (e) {}
+            instruments.splice(idx, 1);
+            renderInventory();
+            renderUtilization();
+            renderReminders();
+            syncGoogleSheet(true);
+            showToast(`${item.id} removed from view & archived in Google Sheet.`, "success");
         }
 
         function daysBetween(startStr, endStr) {
@@ -648,8 +657,9 @@
                     <td class="px-4 py-3">${statusBadge(item.status)}</td>
                     <td class="px-4 py-3 text-slate-700 font-medium text-xs">${item.location}</td>
                     <td class="px-4 py-3 text-slate-500 text-xs max-w-[200px] truncate" title="${item.issue}">${item.issue}</td>
-                    <td class="px-4 py-3 text-right">
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                         <button onclick="openEditModal(${idx})" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md">Edit</button>
+                        <button onclick="deleteInstrument(${idx})" class="px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md">Delete</button>
                     </td>
                 </tr>`;
             }).join("");
@@ -1090,11 +1100,10 @@
         }
 
         async function syncGoogleSheet(silent = false) {
-            const icon = document.getElementById("syncIcon");
-            if (icon) icon.classList.add("animate-spin");
             const payload = {
                 syncedAt: new Date().toISOString(),
                 masterAssets: instruments,
+                deletedAssets: deletedAssets,
                 vehicleUsageLog: usageLogs,
                 utilizationSummary: computeUtilizationPayload()
             };
@@ -1107,12 +1116,11 @@
                         body: JSON.stringify(payload)
                     });
                 }
-                document.getElementById("lastSyncedText").textContent = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-                if (!silent) showToast(sheetWebhookUrl ? `Synced ${instruments.length} assets & ${usageLogs.length} logs.` : `Ready to sync (${instruments.length} assets, ${usageLogs.length} logs). Click status badge to link Sheet URL.`, "success");
+                const el = document.getElementById("lastSyncedText");
+                if (el) el.textContent = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                if (!silent) showToast(`Synced ${instruments.length} assets & ${usageLogs.length} logs.`, "success");
             } catch (e) {
                 if (!silent) showToast("Sync failed. Check your Web App URL.", "error");
-            } finally {
-                if (icon) setTimeout(() => icon.classList.remove("animate-spin"), 500);
             }
         }
 
@@ -1135,6 +1143,11 @@
                 if (savedEmails) {
                     const parsed = JSON.parse(savedEmails);
                     if (Array.isArray(parsed)) reminderEmails = parsed;
+                }
+                const savedDeleted = localStorage.getItem("hero_deleted_assets");
+                if (savedDeleted) {
+                    const parsedDel = JSON.parse(savedDeleted);
+                    if (Array.isArray(parsedDel)) deletedAssets = parsedDel;
                 }
             } catch (e) {}
             renderEmailChips();
