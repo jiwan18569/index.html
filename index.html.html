@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Instruments Tracker</title>a
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        hero: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            600: '#E30613',
+                            700: '#c80510',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-3.5">
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <!-- Hero Official Style Logo Mark -->
+                    <div class="flex flex-col items-center justify-center shrink-0 pr-3.5 border-r border-slate-200 leading-none">
+                        <svg width="26" height="26" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Hero Logo">
+                            <polygon points="18,18 40,34 40,94 18,78" fill="#E30613"/>
+                            <polygon points="62,2 84,18 84,42 62,56" fill="#1A1A1A"/>
+                            <polygon points="84,46 84,82 62,64" fill="#1A1A1A"/>
+                        </svg>
+                        <span class="text-[13px] font-extrabold tracking-tight text-[#E30613] leading-none mt-0.5">Hero</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">Instruments Tracker</h1>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+                            <button onclick="openSheetConfigModal()" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/70 hover:bg-emerald-100 transition-colors" title="Configure Google Sheet Web App URL">
+                                <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="syncStatusLabel">Google Sheet Auto-Sync: ON</span>
+                            </button>
+                            <span id="lastSyncedText" class="text-[11px] text-slate-400"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="syncGoogleSheet(false)" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-sm">
+                        <i id="syncIcon" data-lucide="refresh-cw" class="w-4 h-4 text-sky-600"></i>
+                        <span>Sync Google Sheet</span>
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Export Excel (.csv)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex overflow-x-auto gap-1 -mb-px no-scrollbar" aria-label="Tabs">
+                <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn active flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-hero-600 text-hero-600 whitespace-nowrap transition-colors">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Master Asset Inventory</span>
+                    <span id="badge-inventory" class="px-2 py-0.5 text-xs font-bold rounded-full bg-hero-50 text-hero-600">10</span>
+                </button>
+                <button onclick="switchTab('usage')" id="tab-usage" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="car" class="w-4 h-4"></i>
+                    <span>Vehicle Usage Log</span>
+                    <span id="badge-usage" class="px-2 py-0.5 text-xs font-bold rounded-full bg-slate-100 text-slate-600">6</span>
+                </button>
+                <button onclick="switchTab('utilization')" id="tab-utilization" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>Utilization &amp; Procurement</span>
+                </button>
+                <button onclick="switchTab('reminders')" id="tab-reminders" class="tab-btn flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Reminders &amp; Access Control</span>
+                    <span id="badge-reminders" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: MASTER ASSET INVENTORY -->
+        <section id="panel-inventory" class="tab-panel space-y-5">
+            <!-- KPI Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Total Assets</p>
+                    <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">10</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Operational</p>
+                    <p id="kpi-operational" class="text-2xl font-bold text-emerald-600 mt-1">8</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Under Repair</p>
+                    <p id="kpi-repair" class="text-2xl font-bold text-amber-600 mt-1">1</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Faulty / Needs Repair</p>
+                    <p id="kpi-faulty" class="text-2xl font-bold text-rose-600 mt-1">1</p>
+                </div>
+            </div>
+
+            <!-- Controls Card -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex flex-col md:flex-row gap-3 md:items-end justify-between">
+                <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Search Logger ID, Model, Serial No., or Vehicle</label>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="inventorySearch" oninput="renderInventory()" placeholder="Type to search..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                        </div>
+                    </div>
+                    <div class="w-full sm:w-56">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Health Status Filter</label>
+                        <select id="statusFilter" onchange="renderInventory()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <option value="All">All</option>
+                            <option value="Operational">Operational</option>
+                            <option value="Under Repair">Under Repair</option>
+                            <option value="Faulty - Needs Repair">Faulty - Needs Repair</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-hero-600 hover:bg-hero-700 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add / Edit Instrument
+                </button>
+            </div>
+
+            <!-- Inventory Table -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[1000px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th onclick="sortInventory('id')" class="px-4 py-3 cursor-pointer hover:text-slate-800">Logger ID</th>
+                                <th onclick="sortInventory('brand')" class="px-4 py-3 cursor-pointer hover:text-slate-800">Brand</th>
+                                <th onclick="sortInventory('model')" class="px-4 py-3 cursor-pointer hover:text-slate-800">Make &amp; Model</th>
+                                <th class="px-4 py-3">Category</th>
+                                <th class="px-4 py-3">Serial No.</th>
+                                <th class="px-4 py-3">Calib. Due</th>
+                                <th onclick="sortInventory('status')" class="px-4 py-3 cursor-pointer hover:text-slate-800">Health Status</th>
+                                <th class="px-4 py-3">Current Location</th>
+                                <th class="px-4 py-3">Issue / Repair ETA</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: VEHICLE USAGE LOG -->
+        <section id="panel-usage" class="tab-panel hidden space-y-5">
+            <!-- Summary Bar -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Active Deployments</p>
+                    <p id="usage-kpi-active" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Vehicles Active</p>
+                    <p id="usage-kpi-vehicles" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Longest Active (Days)</p>
+                    <p id="usage-kpi-longest" class="text-2xl font-bold text-amber-600 mt-1">0d</p>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+                    <p class="text-xs font-medium text-slate-500">Total Logged Sessions</p>
+                    <p id="usage-kpi-total" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex flex-col lg:flex-row gap-3 lg:items-end justify-between">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Search</label>
+                        <input type="text" id="usageSearch" oninput="renderUsageLogs()" placeholder="Logger, vehicle, engineer..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle / Bench</label>
+                        <select id="usageVehicleFilter" onchange="renderUsageLogs()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <option value="All">All Vehicles</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                        <select id="usageStatusFilter" onchange="renderUsageLogs()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <option value="All">All</option>
+                            <option value="Active">Active</option>
+                            <option value="Returned">Returned</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="openDeployModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-hero-600 hover:bg-hero-700 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Deploy Logger to Vehicle
+                </button>
+            </div>
+
+            <!-- Usage Log Table -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[1000px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="px-4 py-3">Log ID</th>
+                                <th class="px-4 py-3">Logger ID</th>
+                                <th class="px-4 py-3">Vehicle / Bench</th>
+                                <th class="px-4 py-3">Test Engineer</th>
+                                <th class="px-4 py-3">Deployed On</th>
+                                <th class="px-4 py-3">Days Deployed</th>
+                                <th class="px-4 py-3">Returned Date</th>
+                                <th class="px-4 py-3">Returned By</th>
+                                <th class="px-4 py-3">Purpose</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usageTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: UTILIZATION & PROCUREMENT -->
+        <section id="panel-utilization" class="tab-panel hidden space-y-5">
+            <!-- Brand-wise Utilization & Top Models -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Brand-wise Utilization &amp; Top Models</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Live utilization % by brand and highest-used logger model (90-day rolling window). New brands added in Master Inventory appear automatically.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Calculated
+                    </span>
+                </div>
+                <div id="brandUtilizationGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            </div>
+
+            <!-- Category Utilization Rates (Full Width) -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Category Utilization Rates</h2>
+                <p class="text-xs text-slate-500 mb-4">Average usage percentage across instrument categories</p>
+                <div id="categoryUtilizationGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Per-Instrument Utilization Breakdown -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100">
+                    <h2 class="text-base font-bold text-slate-900">Per-Instrument Utilization Breakdown</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Used %, Rest (Idle) %, and Maintenance % for every instrument</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[780px]">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="px-4 py-3">Logger ID</th>
+                                <th class="px-4 py-3">Brand</th>
+                                <th class="px-4 py-3">Model</th>
+                                <th class="px-4 py-3 w-64">Distribution (Used / Rest / Maint)</th>
+                                <th class="px-4 py-3 text-emerald-700">Used %</th>
+                                <th class="px-4 py-3 text-sky-700">Rest %</th>
+                                <th class="px-4 py-3 text-amber-700">Maint %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="instrumentUtilBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: REMINDERS & ACCESS CONTROL -->
+        <section id="panel-reminders" class="tab-panel hidden space-y-5">
+            <!-- Email Reminder Configuration (Multiple Emails + Gmail) -->
+            <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div class="max-w-md">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="mail-warning" class="w-4 h-4 text-hero-600"></i> Automated Email Reminder Setup (Gmail)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Add multiple email addresses to receive calibration due (overdue / within 30 days) and &gt;7-day deployment alerts directly via Gmail.</p>
+                    </div>
+                    <div class="flex-1 max-w-2xl space-y-2.5">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="email" id="reminderEmailInput" placeholder="Enter email & press Add (e.g., manager@heromotocorp.com)" onkeydown="if(event.key==='Enter'){event.preventDefault();addReminderEmail();}" class="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                            <button onclick="addReminderEmail()" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Add Email
+                            </button>
+                            <button onclick="sendEmailReminder()" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-hero-600 hover:bg-hero-700 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+                                <i data-lucide="send" class="w-4 h-4"></i> Send via Gmail
+                            </button>
+                        </div>
+                        <div id="reminderEmailChips" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>Alert rules: <strong class="text-slate-700">Calibration Overdue / Due ≤ 30 days</strong> • <strong class="text-slate-700">Active Deployment &gt; 7 days</strong></span>
+                    <span id="reminderEmailStatus" class="font-medium text-emerald-700">0 recipients configured</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Calibration Alerts -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="bell-ring" class="w-4 h-4 text-hero-600"></i> Calibration Overdue &amp; Due (≤ 30 Days)
+                        </h2>
+                        <span id="calibAlertCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Automated alerts calculated relative to today's date</p>
+                    <div id="calibAlertsList" class="space-y-3"></div>
+                </div>
+
+                <!-- Deployed > 7 Days Alerts -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="clock-alert" class="w-4 h-4 text-amber-600"></i> Deployed &gt; 7 Days on Vehicle
+                        </h2>
+                        <span id="longDeployAlertCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">0</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Active loggers deployed on a single vehicle for more than 7 days</p>
+                    <div id="longDeployAlertsList" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all"></div>
+
+    <!-- MODAL 1: Add / Edit Instrument -->
+    <div id="instrumentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modalTitle" class="text-base font-bold text-slate-900">Add Instrument</h3>
+                <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="instrumentForm" class="p-5 space-y-3.5">
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Logger ID *</label>
+                        <input id="fId" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Brand *</label>
+                        <input id="fBrand" required placeholder="Vector, IPEtronik, Dewesoft..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Make &amp; Model *</label>
+                    <input id="fModel" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+                        <input id="fCategory" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Serial No.</label>
+                        <input id="fSerial" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Calibration Due *</label>
+                        <input id="fCalibDue" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Health Status *</label>
+                        <select id="fStatus" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                            <option value="Operational">Operational</option>
+                            <option value="Under Repair">Under Repair</option>
+                            <option value="Faulty - Needs Repair">Faulty - Needs Repair</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Current Location</label>
+                        <input id="fLocation" value="Free - Lab" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Issue / Repair ETA</label>
+                        <input id="fIssue" value="Healthy - Ready for deployment" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-hero-600 rounded-lg hover:bg-hero-700">Save Instrument</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Deploy Logger to Vehicle -->
+    <div id="deployModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Deploy Logger to Vehicle</h3>
+                <button onclick="closeDeployModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="deployForm" class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Available Instrument *</label>
+                    <select id="dLogger" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"></select>
+                    <p id="noAvailableMsg" class="hidden text-xs text-rose-600 mt-1">All operational instruments are currently deployed. Mark one returned first.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle / Bench *</label>
+                    <input id="dVehicle" list="vehiclePresets" required placeholder="e.g., EBAB-M1 (EBAB)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    <datalist id="vehiclePresets">
+                        <option value="EBAB-M1 (EBAB)">
+                        <option value="EBAN-01 (EBAN)">
+                        <option value="Lab Bench 1">
+                        <option value="Lab Bench 2">
+                    </datalist>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Test Engineer *</label>
+                        <input id="dEngineer" required placeholder="e.g., R. Sharma" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Deploy Date *</label>
+                        <input id="dDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Purpose *</label>
+                    <input id="dPurpose" required placeholder="e.g., Drive cycle CAN capture" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeDeployModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
+                    <button type="submit" id="deploySubmitBtn" class="px-4 py-2 text-sm font-semibold text-white bg-hero-600 rounded-lg hover:bg-hero-700">Confirm Deploy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Mark Returned -->
+    <div id="returnModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Mark Instrument Returned</h3>
+                <button onclick="closeReturnModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="returnForm" class="p-5 space-y-3.5">
+                <input type="hidden" id="rLogId">
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                    Returning <strong id="rLoggerLabel" class="text-slate-900"></strong> from <strong id="rVehicleLabel" class="text-slate-900"></strong>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Return Date *</label>
+                    <input id="rDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Returned By *</label>
+                    <input id="rBy" required placeholder="Engineer name" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Condition / Notes (Optional)</label>
+                    <input id="rNotes" placeholder="Good condition, cables verified..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div class="pt-3 flex justify-end gap-2">
+                    <button type="button" onclick="closeReturnModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Save Return</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Google Sheet Auto-Sync Configuration -->
+    <div id="sheetConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i> Google Sheet Auto-Sync Setup
+                </h3>
+                <button onclick="closeSheetConfigModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
+                    <input id="sheetWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/XXXX/exec" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-hero-600/20 focus:border-hero-600">
+                    <p class="text-[11px] text-slate-500 mt-1">Auto-syncs <strong>Master_Assets</strong> (Tab 1), <strong>Vehicle_Usage_Log</strong> (Tab 2: deployments &amp; return dates), and <strong>Utilization_Summary</strong> (Tab 3) on every change.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600 space-y-1.5">
+                    <p class="font-semibold text-slate-800">Quick Setup Steps:</p>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong>.</li>
+                        <li>Paste the handler script (creates Tabs 1, 2 &amp; 3 automatically) and click <strong>Deploy → New deployment → Web app</strong>.</li>
+                        <li>Set access to <strong>Anyone</strong>, copy the Web App URL, and paste it above.</li>
+                    </ol>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button onclick="closeSheetConfigModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Close</button>
+                    <button onclick="saveSheetConfig()" class="px-4 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Save &amp; Sync Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const REF_DATE = new Date().toISOString().slice(0, 10);
+        let sheetWebhookUrl = "";
+        let reminderEmails = [];
+        let sortState = { key: "id", asc: true };
+
+        let instruments = [
+            { id: "VEC-GL2000-01", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8801", calibDue: "2027-01-15", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL2000-02", brand: "Vector", model: "Vector GL2000 CAN Logger", category: "CAN Data Logger", serial: "VEC-2024-8802", calibDue: "2027-01-15", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - Ready for deployment" },
+            { id: "VEC-GL1010-03", brand: "Vector", model: "Vector GL1010 Compact Logger", category: "CAN Data Logger", serial: "VEC-2023-5419", calibDue: "2026-12-10", status: "Under Repair", location: "Under Repair", issue: "CAN Ch-2 intermittent drop" },
+            { id: "IPE-M2-01", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3104", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermocouple calibrated" },
+            { id: "IPE-M2-02", brand: "IPEtronik", model: "IPEtronik M-SENS 2 (8-Ch Thermal)", category: "Thermal / DAQ Module", serial: "IPE-2024-3105", calibDue: "2027-02-20", status: "Operational", location: "Free - Lab", issue: "Healthy - Ready for chamber test" },
+            { id: "IPE-LOG-03", brand: "IPEtronik", model: "IPEtronik IPElog2 Multi-Ch", category: "Thermal / DAQ Module", serial: "IPE-2023-1908", calibDue: "2026-10-15", status: "Faulty - Needs Repair", location: "Faulty - Needs Repair", issue: "SD slot & power harness fault" },
+            { id: "VEC-GPS-01", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1101", calibDue: "2027-01-12", status: "Operational", location: "EBAN-01 (EBAN)", issue: "Healthy - 10Hz RTK lock verified" },
+            { id: "VEC-GPS-02", brand: "Vector", model: "Vector GPS / Speed Sensor Module", category: "GPS / Speed Sensor", serial: "VGPS-2025-1102", calibDue: "2027-01-12", status: "Operational", location: "Free - Lab", issue: "Healthy - Assigned to lab pool" },
+            { id: "CHG-MON-01", brand: "Other", model: "HV Charging & Power Analyzer Setup", category: "Charging Analyzer", serial: "CHG-2024-4091", calibDue: "2027-02-18", status: "Operational", location: "Free - Lab", issue: "Healthy - Thermal chamber ready" },
+            { id: "IPE-CBL-SET1", brand: "IPEtronik", model: "IPEtronik CAN & Thermal Cable Kit", category: "Harness / Cable Kit", serial: "CBL-2024-7712", calibDue: "2027-06-10", status: "Operational", location: "EBAB-M1 (EBAB)", issue: "Healthy - Paired with VEC-GL2000-01" }
+        ];
+
+        let usageLogs = [
+            { logId: "UL-1042", loggerId: "VEC-GL2000-01", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-12-08", returned: "", returnedBy: "", purpose: "Drive cycle CAN capture", status: "Active" },
+            { logId: "UL-1041", loggerId: "IPE-CBL-SET1", vehicle: "EBAB-M1 (EBAB)", engineer: "R. Sharma", deployed: "2026-12-08", returned: "", returnedBy: "", purpose: "Harness paired w/ GL2000-01", status: "Active" },
+            { logId: "UL-1040", loggerId: "VEC-GL2000-02", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-12-14", returned: "", returnedBy: "", purpose: "BMS cell balancing validation", status: "Active" },
+            { logId: "UL-1039", loggerId: "VEC-GPS-01", vehicle: "EBAN-01 (EBAN)", engineer: "A. Verma", deployed: "2026-12-14", returned: "", returnedBy: "", purpose: "0-60 km/h speed correlation", status: "Active" },
+            { logId: "UL-1038", loggerId: "IPE-M2-01", vehicle: "Lab Bench 2", engineer: "P. Nair", deployed: "2026-11-20", returned: "2026-11-28", returnedBy: "P. Nair", purpose: "Motor stator thermal soak", status: "Returned" },
+            { logId: "UL-1037", loggerId: "CHG-MON-01", vehicle: "Lab Bench 1", engineer: "S. Kulkarni", deployed: "2026-11-10", returned: "2026-11-18", returnedBy: "S. Kulkarni", purpose: "Fast-charge efficiency sweep", status: "Returned" }
+        ];
+
+        function safeCreateIcons() {
+            if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") {
+                lucide.createIcons();
+            }
+        }
+
+        function daysBetween(startStr, endStr) {
+            const s = new Date(startStr);
+            const e = new Date(endStr);
+            if (isNaN(s) || isNaN(e)) return 0;
+            return Math.max(0, Math.floor((e - s) / (1000 * 60 * 60 * 24)));
+        }
+
+        function showToast(msg, type = "success") {
+            const t = document.getElementById("toast");
+            t.className = `fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+                type === "error"
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
+            }`;
+            t.textContent = msg;
+            t.classList.remove("hidden");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+            document.getElementById(`panel-${tab}`).classList.remove("hidden");
+            document.querySelectorAll(".tab-btn").forEach(b => {
+                b.classList.remove("border-hero-600", "text-hero-600");
+                b.classList.add("border-transparent", "text-slate-500");
+            });
+            const active = document.getElementById(`tab-${tab}`);
+            active.classList.add("border-hero-600", "text-hero-600");
+            active.classList.remove("border-transparent", "text-slate-500");
+            safeCreateIcons();
+        }
+
+        function statusBadge(status) {
+            if (status === "Operational") return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Operational</span>`;
+            if (status === "Under Repair") return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Under Repair</span>`;
+            return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">${status}</span>`;
+        }
+
+        function renderInventory() {
+            const q = document.getElementById("inventorySearch").value.toLowerCase();
+            const sf = document.getElementById("statusFilter").value;
+            let list = instruments.filter(i => {
+                const matchQ = `${i.id} ${i.brand} ${i.model} ${i.serial} ${i.location}`.toLowerCase().includes(q);
+                const matchS = sf === "All" || i.status === sf;
+                return matchQ && matchS;
+            });
+            list.sort((a, b) => {
+                const va = String(a[sortState.key] || "");
+                const vb = String(b[sortState.key] || "");
+                return sortState.asc ? va.localeCompare(vb) : vb.localeCompare(va);
+            });
+
+            document.getElementById("badge-inventory").textContent = instruments.length;
+            document.getElementById("kpi-total").textContent = instruments.length;
+            document.getElementById("kpi-operational").textContent = instruments.filter(i => i.status === "Operational").length;
+            document.getElementById("kpi-repair").textContent = instruments.filter(i => i.status === "Under Repair").length;
+            document.getElementById("kpi-faulty").textContent = instruments.filter(i => i.status.includes("Faulty")).length;
+
+            document.getElementById("inventoryTableBody").innerHTML = list.map(item => {
+                const idx = instruments.findIndex(x => x.id === item.id);
+                return `<tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-semibold text-slate-900">${item.id}</td>
+                    <td class="px-4 py-3 text-slate-600">${item.brand}</td>
+                    <td class="px-4 py-3 text-slate-800">${item.model}</td>
+                    <td class="px-4 py-3 text-slate-500 text-xs">${item.category}</td>
+                    <td class="px-4 py-3 text-slate-500 text-xs font-mono">${item.serial || "-"}</td>
+                    <td class="px-4 py-3 text-slate-600 text-xs">${item.calibDue}</td>
+                    <td class="px-4 py-3">${statusBadge(item.status)}</td>
+                    <td class="px-4 py-3 text-slate-700 font-medium text-xs">${item.location}</td>
+                    <td class="px-4 py-3 text-slate-500 text-xs max-w-[200px] truncate" title="${item.issue}">${item.issue}</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="openEditModal(${idx})" class="px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-md">Edit</button>
+                    </td>
+                </tr>`;
+            }).join("");
+        }
+
+        function sortInventory(key) {
+            if (sortState.key === key) sortState.asc = !sortState.asc;
+            else { sortState.key = key; sortState.asc = true; }
+            renderInventory();
+        }
+
+        function openAddModal() {
+            document.getElementById("modalTitle").textContent = "Add Instrument";
+            document.getElementById("editIndex").value = "-1";
+            document.getElementById("instrumentForm").reset();
+            document.getElementById("fLocation").value = "Free - Lab";
+            document.getElementById("fIssue").value = "Healthy - Ready for deployment";
+            document.getElementById("instrumentModal").classList.replace("hidden", "flex");
+        }
+
+        function openEditModal(idx) {
+            const i = instruments[idx];
+            document.getElementById("modalTitle").textContent = `Edit ${i.id}`;
+            document.getElementById("editIndex").value = idx;
+            document.getElementById("fId").value = i.id;
+            document.getElementById("fBrand").value = i.brand;
+            document.getElementById("fModel").value = i.model;
+            document.getElementById("fCategory").value = i.category;
+            document.getElementById("fSerial").value = i.serial || "";
+            document.getElementById("fCalibDue").value = i.calibDue;
+            document.getElementById("fStatus").value = i.status;
+            document.getElementById("fLocation").value = i.location;
+            document.getElementById("fIssue").value = i.issue;
+            document.getElementById("instrumentModal").classList.replace("hidden", "flex");
+        }
+
+        function closeModal() {
+            document.getElementById("instrumentModal").classList.replace("flex", "hidden");
+        }
+
+        document.getElementById("instrumentForm").addEventListener("submit", e => {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById("editIndex").value, 10);
+            const obj = {
+                id: document.getElementById("fId").value.trim(),
+                brand: document.getElementById("fBrand").value.trim(),
+                model: document.getElementById("fModel").value.trim(),
+                category: document.getElementById("fCategory").value.trim(),
+                serial: document.getElementById("fSerial").value.trim(),
+                calibDue: document.getElementById("fCalibDue").value,
+                status: document.getElementById("fStatus").value,
+                location: document.getElementById("fLocation").value.trim() || "Free - Lab",
+                issue: document.getElementById("fIssue").value.trim()
+            };
+            if (idx >= 0) instruments[idx] = obj;
+            else instruments.unshift(obj);
+            closeModal();
+            renderInventory();
+            renderUtilization();
+            renderReminders();
+            syncGoogleSheet(true);
+            showToast(`Saved ${obj.id}. Synced to Google Sheet.`, "success");
+        });
+
+        function populateVehicleFilter() {
+            const sel = document.getElementById("usageVehicleFilter");
+            const vehicles = [...new Set(usageLogs.map(l => l.vehicle))];
+            sel.innerHTML = `<option value="All">All Vehicles</option>` + vehicles.map(v => `<option value="${v}">${v}</option>`).join("");
+        }
+
+        function renderUsageLogs() {
+            const q = document.getElementById("usageSearch").value.toLowerCase();
+            const vf = document.getElementById("usageVehicleFilter").value;
+            const sf = document.getElementById("usageStatusFilter").value;
+
+            const activeLogs = usageLogs.filter(l => l.status === "Active");
+            const activeVehicles = new Set(activeLogs.map(l => l.vehicle));
+            const longest = activeLogs.reduce((m, l) => Math.max(m, daysBetween(l.deployed, REF_DATE)), 0);
+
+            document.getElementById("badge-usage").textContent = usageLogs.length;
+            document.getElementById("usage-kpi-active").textContent = activeLogs.length;
+            document.getElementById("usage-kpi-vehicles").textContent = activeVehicles.size;
+            document.getElementById("usage-kpi-longest").textContent = `${longest}d`;
+            document.getElementById("usage-kpi-total").textContent = usageLogs.length;
+
+            const list = usageLogs.filter(l => {
+                const matchQ = `${l.logId} ${l.loggerId} ${l.vehicle} ${l.engineer} ${l.purpose}`.toLowerCase().includes(q);
+                const matchV = vf === "All" || l.vehicle === vf;
+                const matchS = sf === "All" || l.status === sf;
+                return matchQ && matchV && matchS;
+            });
+
+            document.getElementById("usageTableBody").innerHTML = list.map(l => {
+                const days = daysBetween(l.deployed, l.status === "Active" ? REF_DATE : (l.returned || REF_DATE));
+                let dayPill = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">${days}d total</span>`;
+                if (l.status === "Active") {
+                    if (days > 7) dayPill = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">${days} days</span>`;
+                    else if (days >= 4) dayPill = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">${days} days</span>`;
+                    else dayPill = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${days === 0 ? "Today (0d)" : days + " days"}</span>`;
+                }
+                const stBadge = l.status === "Active"
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">• Active</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Returned</span>`;
+                const action = l.status === "Active"
+                    ? `<button onclick="openReturnModal('${l.logId}')" class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md">Mark Returned</button>`
+                    : `<span class="text-xs text-slate-400">Closed</span>`;
+                return `<tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 text-xs font-mono text-slate-500">${l.logId}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">${l.loggerId}</td>
+                    <td class="px-4 py-3 text-slate-700">${l.vehicle}</td>
+                    <td class="px-4 py-3 text-slate-600">${l.engineer}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${l.deployed}</td>
+                    <td class="px-4 py-3">${dayPill}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${l.returned || "-"}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${l.returnedBy || "-"}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${l.purpose}</td>
+                    <td class="px-4 py-3">${stBadge}</td>
+                    <td class="px-4 py-3 text-right">${action}</td>
+                </tr>`;
+            }).join("");
+        }
+
+        function openDeployModal() {
+            const activeIds = new Set(usageLogs.filter(l => l.status === "Active").map(l => l.loggerId));
+            const available = instruments.filter(i => i.status === "Operational" && !activeIds.has(i.id));
+            const sel = document.getElementById("dLogger");
+            const msg = document.getElementById("noAvailableMsg");
+            const btn = document.getElementById("deploySubmitBtn");
+            if (available.length === 0) {
+                sel.innerHTML = `<option value="">No available instruments</option>`;
+                msg.classList.remove("hidden");
+                btn.disabled = true;
+            } else {
+                sel.innerHTML = available.map(i => `<option value="${i.id}">${i.id} — ${i.model}</option>`).join("");
+                msg.classList.add("hidden");
+                btn.disabled = false;
+            }
+            document.getElementById("dDate").value = REF_DATE;
+            document.getElementById("deployModal").classList.replace("hidden", "flex");
+        }
+
+        function closeDeployModal() {
+            document.getElementById("deployModal").classList.replace("flex", "hidden");
+        }
+
+        document.getElementById("deployForm").addEventListener("submit", e => {
+            e.preventDefault();
+            const loggerId = document.getElementById("dLogger").value;
+            if (!loggerId) return;
+            const alreadyActive = usageLogs.some(l => l.loggerId === loggerId && l.status === "Active");
+            if (alreadyActive) {
+                showToast(`${loggerId} is already actively deployed! Mark it returned first.`, "error");
+                return;
+            }
+            const vehicle = document.getElementById("dVehicle").value.trim();
+            const engineer = document.getElementById("dEngineer").value.trim();
+            const deployed = document.getElementById("dDate").value;
+            const purpose = document.getElementById("dPurpose").value.trim();
+            const nextNum = 1043 + usageLogs.length;
+            usageLogs.unshift({
+                logId: `UL-${nextNum}`, loggerId, vehicle, engineer, deployed,
+                returned: "", returnedBy: "", purpose, status: "Active"
+            });
+            const inst = instruments.find(i => i.id === loggerId);
+            if (inst) inst.location = vehicle;
+            closeDeployModal();
+            populateVehicleFilter();
+            renderUsageLogs();
+            renderInventory();
+            renderUtilization();
+            renderReminders();
+            syncGoogleSheet(true);
+            showToast(`Deployed ${loggerId} to ${vehicle}. Synced to Google Sheet.`, "success");
+        });
+
+        function openReturnModal(logId) {
+            const log = usageLogs.find(l => l.logId === logId);
+            if (!log) return;
+            document.getElementById("rLogId").value = logId;
+            document.getElementById("rLoggerLabel").textContent = log.loggerId;
+            document.getElementById("rVehicleLabel").textContent = log.vehicle;
+            document.getElementById("rDate").value = REF_DATE;
+            document.getElementById("rBy").value = log.engineer;
+            document.getElementById("rNotes").value = "";
+            document.getElementById("returnModal").classList.replace("hidden", "flex");
+        }
+
+        function closeReturnModal() {
+            document.getElementById("returnModal").classList.replace("flex", "hidden");
+        }
+
+        document.getElementById("returnForm").addEventListener("submit", e => {
+            e.preventDefault();
+            const logId = document.getElementById("rLogId").value;
+            const returnDate = document.getElementById("rDate").value;
+            const returnedBy = document.getElementById("rBy").value.trim();
+            const log = usageLogs.find(l => l.logId === logId);
+            if (!log) return;
+            log.status = "Returned";
+            log.returned = returnDate;
+            log.returnedBy = returnedBy;
+            const inst = instruments.find(i => i.id === log.loggerId);
+            if (inst) inst.location = "Free - Lab";
+            closeReturnModal();
+            renderUsageLogs();
+            renderInventory();
+            renderUtilization();
+            renderReminders();
+            syncGoogleSheet(true);
+            showToast(`${log.loggerId} marked Returned on ${returnDate} by ${returnedBy}.`, "success");
+        });
+
+        function computeUtilizationPayload() {
+            const WINDOW_DAYS = 90;
+            return instruments.map(item => {
+                const logs = usageLogs.filter(l => l.loggerId === item.id);
+                const usedDays = logs.reduce((sum, l) => {
+                    const end = l.status === "Active" ? REF_DATE : (l.returned || REF_DATE);
+                    return sum + daysBetween(l.deployed, end);
+                }, 0);
+                let usedPct = Math.min(100, Math.round((usedDays / WINDOW_DAYS) * 100));
+                let maintPct = 0;
+                if (item.status === "Under Repair") maintPct = 28;
+                else if (item.status.includes("Faulty")) maintPct = 42;
+                if (usedPct + maintPct > 100) maintPct = 100 - usedPct;
+                const restPct = Math.max(0, 100 - usedPct - maintPct);
+                return { id: item.id, brand: item.brand, model: item.model, category: item.category, status: item.status, usedPct, restPct, maintPct };
+            });
+        }
+
+        function renderUtilization() {
+            const data = computeUtilizationPayload();
+            const brandMap = {};
+            data.forEach(d => {
+                const key = d.brand.trim().toLowerCase();
+                if (!brandMap[key]) brandMap[key] = { name: d.brand.trim(), items: [] };
+                brandMap[key].items.push(d);
+            });
+            const brands = Object.values(brandMap).sort((a, b) => b.items.length - a.items.length);
+
+            document.getElementById("brandUtilizationGrid").innerHTML = brands.map(b => {
+                const avgUsed = Math.round(b.items.reduce((s, x) => s + x.usedPct, 0) / b.items.length);
+                const avgRest = Math.round(b.items.reduce((s, x) => s + x.restPct, 0) / b.items.length);
+                const avgMaint = Math.max(0, 100 - avgUsed - avgRest);
+                const top = [...b.items].sort((x, y) => y.usedPct - x.usedPct)[0];
+                return `<div class="rounded-xl border border-slate-200 p-4 bg-white">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-slate-900">${b.name}</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${b.items.length} unit${b.items.length > 1 ? "s" : ""}</span>
+                    </div>
+                    <div class="text-2xl font-extrabold text-slate-900">${avgUsed}% <span class="text-xs font-medium text-emerald-600">Avg Used</span></div>
+                    <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-100 mt-3 mb-2">
+                        <div style="width:${avgUsed}%" class="bg-emerald-500"></div>
+                        <div style="width:${avgRest}%" class="bg-sky-400"></div>
+                        <div style="width:${avgMaint}%" class="bg-amber-400"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] font-medium text-slate-500 mb-3">
+                        <span>Used: <strong class="text-emerald-700">${avgUsed}%</strong></span>
+                        <span>Rest: <strong class="text-sky-700">${avgRest}%</strong></span>
+                        <span>Maint: <strong class="text-amber-700">${avgMaint}%</strong></span>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-100">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Most Used Model</p>
+                        <div class="flex items-center justify-between gap-2 mt-1">
+                            <span class="text-xs font-semibold text-slate-800 truncate">${top.model}</span>
+                            <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-hero-50 text-hero-600">${top.usedPct}%</span>
+                        </div>
+                    </div>
+                </div>`;
+            }).join("");
+
+            const catMap = {};
+            data.forEach(d => {
+                if (!catMap[d.category]) catMap[d.category] = [];
+                catMap[d.category].push(d.usedPct);
+            });
+            document.getElementById("categoryUtilizationGrid").innerHTML = Object.entries(catMap).map(([cat, arr]) => {
+                const avg = Math.round(arr.reduce((s, v) => s + v, 0) / arr.length);
+                return `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200/70">
+                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1.5">
+                        <span>${cat}</span><span>${avg}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div style="width:${avg}%" class="h-full bg-hero-600 rounded-full"></div>
+                    </div>
+                </div>`;
+            }).join("");
+
+            document.getElementById("instrumentUtilBody").innerHTML = data.map(d => `<tr class="hover:bg-slate-50/80">
+                <td class="px-4 py-3 font-semibold text-slate-900">${d.id}</td>
+                <td class="px-4 py-3 text-slate-600">${d.brand}</td>
+                <td class="px-4 py-3 text-slate-700">${d.model}</td>
+                <td class="px-4 py-3">
+                    <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-100">
+                        <div style="width:${d.usedPct}%" class="bg-emerald-500"></div>
+                        <div style="width:${d.restPct}%" class="bg-sky-400"></div>
+                        <div style="width:${d.maintPct}%" class="bg-amber-400"></div>
+                    </div>
+                </td>
+                <td class="px-4 py-3 font-semibold text-emerald-700">${d.usedPct}%</td>
+                <td class="px-4 py-3 font-semibold text-sky-700">${d.restPct}%</td>
+                <td class="px-4 py-3 font-semibold text-amber-700">${d.maintPct}%</td>
+            </tr>`).join("");
+        }
+
+        function getReminderAlerts() {
+            const today = new Date(REF_DATE);
+            const calibAlerts = [];
+            instruments.forEach(i => {
+                if (!i.calibDue) return;
+                const due = new Date(i.calibDue);
+                const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+                if (diffDays <= 30) {
+                    calibAlerts.push({ ...i, diffDays, type: diffDays < 0 ? "overdue" : "soon" });
+                }
+            });
+            const longDeployAlerts = usageLogs
+                .filter(l => l.status === "Active")
+                .map(l => ({ ...l, days: daysBetween(l.deployed, REF_DATE) }))
+                .filter(l => l.days > 7);
+            return { calibAlerts, longDeployAlerts };
+        }
+
+        function renderReminders() {
+            const { calibAlerts, longDeployAlerts } = getReminderAlerts();
+            const total = calibAlerts.length + longDeployAlerts.length;
+            document.getElementById("badge-reminders").textContent = total;
+            document.getElementById("calibAlertCount").textContent = calibAlerts.length;
+            document.getElementById("longDeployAlertCount").textContent = longDeployAlerts.length;
+
+            document.getElementById("calibAlertsList").innerHTML = calibAlerts.length === 0
+                ? `<p class="text-xs text-slate-400">No calibration overdue or due within 30 days.</p>`
+                : calibAlerts.map(a => `<div class="p-3 rounded-lg border ${a.type === "overdue" ? "bg-rose-50 border-rose-200" : "bg-amber-50 border-amber-200"} flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900">${a.id}</p>
+                        <p class="text-xs text-slate-600">${a.model} • Due: ${a.calibDue}</p>
+                    </div>
+                    <span class="text-xs font-bold px-2 py-1 rounded-full ${a.type === "overdue" ? "bg-rose-600 text-white" : "bg-amber-500 text-white"}">
+                        ${a.type === "overdue" ? `Overdue ${Math.abs(a.diffDays)}d` : `In ${a.diffDays}d`}
+                    </span>
+                </div>`).join("");
+
+            document.getElementById("longDeployAlertsList").innerHTML = longDeployAlerts.length === 0
+                ? `<p class="text-xs text-slate-400">No instruments deployed longer than 7 days.</p>`
+                : longDeployAlerts.map(l => `<div class="p-3 rounded-lg border bg-amber-50 border-amber-200 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900">${l.loggerId} → ${l.vehicle}</p>
+                        <p class="text-xs text-slate-600">Engineer: ${l.engineer} • Since ${l.deployed}</p>
+                    </div>
+                    <span class="text-xs font-bold px-2 py-1 rounded-full bg-rose-600 text-white">${l.days} days</span>
+                </div>`).join("");
+        }
+
+        function renderEmailChips() {
+            const container = document.getElementById("reminderEmailChips");
+            if (!container) return;
+            container.innerHTML = reminderEmails.length === 0
+                ? `<span class="text-xs text-slate-400">No recipients added yet.</span>`
+                : reminderEmails.map((email, idx) => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                        <span>${email}</span>
+                        <button type="button" onclick="removeReminderEmail(${idx})" class="text-slate-400 hover:text-rose-600 transition-colors" title="Remove">
+                            <i data-lucide="x" class="w-3 h-3"></i>
+                        </button>
+                    </span>`).join("");
+            document.getElementById("reminderEmailStatus").textContent =
+                `${reminderEmails.length} recipient${reminderEmails.length === 1 ? "" : "s"} configured`;
+            safeCreateIcons();
+        }
+
+        function addReminderEmail() {
+            const input = document.getElementById("reminderEmailInput");
+            const raw = input.value.trim();
+            if (!raw) return;
+            let added = 0;
+            raw.split(",").map(e => e.trim()).filter(Boolean).forEach(email => {
+                if (email.includes("@") && !reminderEmails.includes(email)) {
+                    reminderEmails.push(email);
+                    added++;
+                }
+            });
+            if (added === 0) {
+                showToast("Enter a valid, unique email address.", "error");
+                return;
+            }
+            input.value = "";
+            try { localStorage.setItem("hero_reminder_emails", JSON.stringify(reminderEmails)); } catch (e) {}
+            renderEmailChips();
+            showToast(`Added ${added} reminder email${added > 1 ? "s" : ""}.`, "success");
+        }
+
+        function removeReminderEmail(idx) {
+            reminderEmails.splice(idx, 1);
+            try { localStorage.setItem("hero_reminder_emails", JSON.stringify(reminderEmails)); } catch (e) {}
+            renderEmailChips();
+        }
+
+        function sendEmailReminder() {
+            const pending = document.getElementById("reminderEmailInput").value.trim();
+            if (pending && pending.includes("@")) addReminderEmail();
+            if (reminderEmails.length === 0) {
+                showToast("Please add at least one email address first.", "error");
+                return;
+            }
+            const { calibAlerts, longDeployAlerts } = getReminderAlerts();
+            const lines = [
+                `Hero Instruments Tracker - Automated Reminder (${REF_DATE})`,
+                ``,
+                `1. CALIBRATION OVERDUE / DUE WITHIN 30 DAYS (${calibAlerts.length}):`
+            ];
+            if (calibAlerts.length === 0) lines.push("   - None");
+            else calibAlerts.forEach(a => lines.push(`   - ${a.id} (${a.model}) | Due: ${a.calibDue} | ${a.type === "overdue" ? `OVERDUE by ${Math.abs(a.diffDays)} days` : `Due in ${a.diffDays} days`}`));
+            lines.push(``, `2. INSTRUMENTS DEPLOYED > 7 DAYS ON A VEHICLE (${longDeployAlerts.length}):`);
+            if (longDeployAlerts.length === 0) lines.push("   - None");
+            else longDeployAlerts.forEach(l => lines.push(`   - ${l.loggerId} | Vehicle: ${l.vehicle} | Engineer: ${l.engineer} | ${l.days} days (since ${l.deployed})`));
+
+            const to = encodeURIComponent(reminderEmails.join(","));
+            const subject = encodeURIComponent(`[Hero Lab Alert] ${calibAlerts.length} Calibration & ${longDeployAlerts.length} Deployment (>7d) Reminders`);
+            const body = encodeURIComponent(lines.join("\n"));
+            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`, "_blank", "noopener,noreferrer");
+            showToast(`Gmail compose opened for ${reminderEmails.length} recipient(s).`, "success");
+        }
+
+        function openSheetConfigModal() {
+            document.getElementById("sheetWebhookUrl").value = sheetWebhookUrl;
+            document.getElementById("sheetConfigModal").classList.replace("hidden", "flex");
+        }
+
+        function closeSheetConfigModal() {
+            document.getElementById("sheetConfigModal").classList.replace("flex", "hidden");
+        }
+
+        function saveSheetConfig() {
+            sheetWebhookUrl = document.getElementById("sheetWebhookUrl").value.trim();
+            try { localStorage.setItem("hero_sheet_webhook_url", sheetWebhookUrl); } catch (e) {}
+            closeSheetConfigModal();
+            syncGoogleSheet(false);
+        }
+
+        async function syncGoogleSheet(silent = false) {
+            const icon = document.getElementById("syncIcon");
+            if (icon) icon.classList.add("animate-spin");
+            const payload = {
+                syncedAt: new Date().toISOString(),
+                masterAssets: instruments,
+                vehicleUsageLog: usageLogs,
+                utilizationSummary: computeUtilizationPayload()
+            };
+            try {
+                if (sheetWebhookUrl) {
+                    await fetch(sheetWebhookUrl, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                }
+                document.getElementById("lastSyncedText").textContent = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                if (!silent) showToast(sheetWebhookUrl ? `Synced ${instruments.length} assets & ${usageLogs.length} logs.` : `Ready to sync (${instruments.length} assets, ${usageLogs.length} logs). Click status badge to link Sheet URL.`, "success");
+            } catch (e) {
+                if (!silent) showToast("Sync failed. Check your Web App URL.", "error");
+            } finally {
+                if (icon) setTimeout(() => icon.classList.remove("animate-spin"), 500);
+            }
+        }
+
+        function exportCSV() {
+            const headers = ["Logger ID", "Brand", "Model", "Category", "Serial No", "Calib Due", "Status", "Location", "Issue"];
+            const rows = instruments.map(i => [i.id, i.brand, i.model, i.category, i.serial, i.calibDue, i.status, i.location, i.issue].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+            const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `Hero_Instruments_Tracker_${REF_DATE}.csv`;
+            a.click();
+            showToast("CSV exported successfully!", "success");
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            try {
+                const savedUrl = localStorage.getItem("hero_sheet_webhook_url");
+                if (savedUrl) sheetWebhookUrl = savedUrl;
+                const savedEmails = localStorage.getItem("hero_reminder_emails");
+                if (savedEmails) {
+                    const parsed = JSON.parse(savedEmails);
+                    if (Array.isArray(parsed)) reminderEmails = parsed;
+                }
+            } catch (e) {}
+            renderEmailChips();
+            populateVehicleFilter();
+            renderInventory();
+            renderUsageLogs();
+            renderUtilization();
+            renderReminders();
+            safeCreateIcons();
+        });
+    </script>
+</body>
+</html>
